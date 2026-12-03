@@ -1,0 +1,106 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.now .art-area {
+  container-type: inline-size;
+  align-self: stretch;
+}
+.now.controls-bottom .art-area { container-type: size; }
+.now .art-area > :is(.record-touch, .cover-art) {
+  position: relative;
+  left: 0;
+  z-index: 2;
+  transition: left 620ms cubic-bezier(.22,.78,.19,1), width 620ms cubic-bezier(.22,.78,.19,1),
+    height 620ms cubic-bezier(.22,.78,.19,1), margin 620ms cubic-bezier(.22,.78,.19,1);
+}
+.now .art-area .sleeve {
+  opacity: 1;
+  z-index: 3;
+  transition: opacity 380ms ease;
+}
+.now.lyrics-open .art-area .sleeve { opacity: 0; pointer-events: none; }
+.now.lyrics-open .art-area > :is(.record-touch, .cover-art) {
+  left: -29%;
+  width: min(39cqw, 42vh);
+  height: min(39cqw, 42vh);
+  margin: 0;
+}
+.now.controls-bottom.lyrics-open .art-area > :is(.record-touch, .cover-art) {
+  width: min(39cqw, 79cqh, 530px);
+  height: min(39cqw, 79cqh, 530px);
+}
+.now .art-area .lyric-reveal {
+  position: absolute;
+  inset: 9% 0 9% 41%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-23%);
+  clip-path: inset(0 100% 0 0);
+  transition: opacity 280ms ease, transform 480ms cubic-bezier(.22,.78,.19,1), clip-path 480ms ease, visibility 0s 480ms;
+}
+.now.lyrics-open .lyric-reveal {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  clip-path: inset(0);
+  transition: transform 610ms 80ms cubic-bezier(.22,.78,.19,1), clip-path 570ms 80ms ease, opacity 350ms 90ms ease;
+}
+.now .lyric-reveal .lyric-lines {
+  position: relative;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+  margin: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  padding: clamp(12px,3vh,30px) clamp(14px,2cqw,30px) clamp(12px,3vh,30px) clamp(9px,1.8cqw,26px);
+  mask-image: linear-gradient(to right,transparent,black 4%,black 87%,transparent),
+    linear-gradient(to bottom, transparent,black 8%,black 91%,transparent);
+  mask-composite: intersect;
+}
+.now .lyric-reveal .lyric-lines :is(p,button) {
+  display: block;
+  width: 100%;
+  max-width: 34ch;
+  font: 560 clamp(16px,3.6cqw,33px)/1.31 Geist,sans-serif;
+  text-align: start;
+  text-wrap: pretty;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: .34em 0;
+  color: var(--muted);
+  background: transparent;
+  text-shadow: 0 1px 2px #000e, 0 1px 5px #000a;
+}
+.now .lyric-reveal .lyric-lines :is(.lit, .lyric-verse, button:hover, button:focus-visible) {
+  color: var(--ink);
+}
+.now .lyric-reveal .lyric-lines .lit { font-weight: 700; }
+.now .lyric-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-inline-start: clamp(9px,1.8cqw,26px);
+  margin-top: 4px;
+}
+.now .lyric-actions .chip { padding: 4px 2px; border-radius: 2px; font-size: 12px; background: transparent; color: var(--muted); }
+.now .lyric-actions .chip:hover { color: var(--ink); }
+/* Let quieter and active words alike remain legible over Spectrum's brightest LEDs. */
+.now .vinyl-landscape[data-mode="spectrum"] .vinyl-stage {
+  transition: opacity 430ms ease;
+}
+.now.lyrics-open .vinyl-landscape[data-mode="spectrum"] .vinyl-stage { opacity: .43; }
+@media (prefers-reduced-motion: reduce) {
+  .now .vinyl-landscape[data-mode="spectrum"] .vinyl-stage { transition: none; }
+  .now .art-area > :is(.record-touch,.cover-art,.sleeve,.lyric-reveal) { transition: none; }
+}

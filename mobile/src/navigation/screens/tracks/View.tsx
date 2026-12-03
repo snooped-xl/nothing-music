@@ -1,0 +1,143 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { useNavigation } from "@react-navigation/native";
+import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import Animated from "react-native-reanimated";
+import { StyleSheet } from "react-native";
+import { usePlaybackFade } from "~/modules/customization/theme/PlaybackTheme";
+
+import { usePlaylist } from "~/data/playlist/queries";
+import { useSortedTracks } from "~/data/track/queries";
+import { useDelayedReady } from "~/hooks/useDelayedReady";
+
+import * as LibraryLayout from "~/navigation/layouts/LibraryLayout";
+import { TracksViewOptionsSheet } from "~/navigation/sheets/ViewOptionsSheet";
+import { ContentPlaceholder } from "~/navigation/components/Placeholder";
+
+import { getImageUri } from "~/lib/file-system";
+import { OnRTL } from "~/lib/react";
+import { Icon } from "~/components/next/base/icon";
+import { Ripple } from "~/components/next/base/ripple";
+import { TextStack } from "~/components/next/blocks/text-stack";
+import {
+  TrackItem,
+  TrackListContext,
+} from "~/components/next/composed/track-item";
+import { Image } from "~/components/next/primitive/image";
+import {
+  FavoritesPlaylistKey,
+  ReservedPlaylists,
+} from "~/modules/media/constants";
+import {
+  PlayToggleButton,
+  ShuffleButton,
+} from "~/modules/media/components/MediaControls";
+
+// Information about this track list.
+const trackSource = {
+  type: "playlist",
+  id: ReservedPlaylists.tracks,
+} as const;
+
+export default function Tracks() {
+  return (
+    <LibraryLayout.Provider cacheKey="tracks" asGrid={false}>
+      <LibraryLayout.Header
+        titleKey="term.tracks"
+        Actions={<TrackActions />}
+        OptionsSheet={TracksViewOptionsSheet}
+      />
+      <ScreenContents />
+    </LibraryLayout.Provider>
+  );
+}
+
+function TrackActions() {
+  return (
+    <>
+      <PlayToggleButton trackSource={trackSource} size="sm" wide={false} />
+      <ShuffleButton size="sm" />
+    </>
+  );
+}
+
+function ScreenContents() {
+  //? Defer query to enable the header to mount (as the query will block
+  //? the JS thread if the user has lots of tracks).
+  const isReady = useDelayedReady(1);
+  const { isPending, data } = useSortedTracks(isReady);
+
+  const formattedData = useMemo(
+    () =>
+      data?.map((t) => ({
+        id: t.id,
+        imageSource: t.artwork,
+        title: t.name,
+        description: t.artistName ?? "—",
+      })),
+    [data],
+  );
+
+  const renderItem = useCallback<
+    LibraryLayout.MediaListRenderItem<NonNullable<typeof formattedData>[number]>
+  >(({ item }) => <TrackItem {...item} />, []);
+
+  return (
+    <TrackListContext value={trackSource}>
+      <LibraryLayout.MediaList
+        data={formattedData}
+        keyExtractor={({ id }) => id}
+        renderItem={renderItem}
+        ListHeaderComponent={<FavoritesPlaylistLink />}
+        ListEmptyComponent={
+          <ContentPlaceholder
+            isPending={isPending}
+            className="absolute inset-0 pt-safe-offset-48"
+          />
+        }
+      />
+    </TrackListContext>
+  );
+}
+
+//#region Favorite Tracks Link
+function FavoritesPlaylistLink() {
+  const { t } = useTranslation();
+  const navigation = useNavigation();
+  const { data } = usePlaylist(FavoritesPlaylistKey);
+  const fade = usePlaybackFade();
+
+  return (
+    <Ripple
+      onPress={() =>
+        navigation.navigate("Playlist", { id: FavoritesPlaylistKey })
+      }
+      className="relative mx-0.5 mb-4 min-h-14 flex-row items-center gap-5 rounded-lg bg-surfaceContainerHigh px-3"
+    >
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, fade]}
+      >
+        <Image
+          source={getImageUri(
+            Array.isArray(data?.artwork) ? data.artwork[0] : data?.artwork,
+          )}
+          blurRadius={10}
+          style={{ filter: [{ brightness: "75%" }] }}
+          className="absolute inset-0"
+        />
+      </Animated.View>
+
+      <Icon name="favorite-filled" size={32} />
+      <TextStack
+        label={t("term.favoriteTracks")}
+        supporting={t("plural.track", { count: data?.tracks.length ?? 0 })}
+        clamp
+      />
+      <Icon name={OnRTL.decide("west", "east")} size={32} />
+    </Ripple>
+  );
+}
+//#endregion

@@ -1,0 +1,24 @@
+diff --git a/android/src/main/java/com/horcrux/svg/SvgView.java b/android/src/main/java/com/horcrux/svg/SvgView.java
+--- a/android/src/main/java/com/horcrux/svg/SvgView.java
++++ b/android/src/main/java/com/horcrux/svg/SvgView.java
+@@ -131,6 +131,20 @@
+       return;
+     }
+     super.onDraw(canvas);
++    // A live, filter-free music scene changes every audio tick. Record its paths in the
++    // view's display list directly and avoid allocating a full-screen bitmap on each tick.
++    if ("nothing-music-live-vinyl".equals(getTag(com.facebook.react.R.id.view_tag_native_id))
++        && canvas.isHardwareAccelerated()
++        && getWidth() == canvas.getWidth() && getHeight() == canvas.getHeight()
++        && getWidth() > 0 && getHeight() > 0 && toDataUrlTask == null) {
++      int save = canvas.save();
++      try {
++        drawChildren(canvas);
++      } finally {
++        canvas.restoreToCount(save);
++      }
++      return;
++    }
+     if (mBitmap == null) {
+       mBitmap = drawOutput();
+     }

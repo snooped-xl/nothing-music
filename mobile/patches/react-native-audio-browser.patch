@@ -1,0 +1,33 @@
+diff --git a/android/build.gradle b/android/build.gradle
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -129,6 +129,7 @@
+ 
+   sourceSets {
+     main {
++      java.srcDir(rootProject.file("vinyl-spectrum"))
+       if (isNewArchitectureEnabled()) {
+         java.srcDirs += [
+           // React Codegen files
+diff --git a/android/src/main/java/com/audiobrowser/player/ReplayGainAudioProcessor.kt b/android/src/main/java/com/audiobrowser/player/ReplayGainAudioProcessor.kt
+--- a/android/src/main/java/com/audiobrowser/player/ReplayGainAudioProcessor.kt
++++ b/android/src/main/java/com/audiobrowser/player/ReplayGainAudioProcessor.kt
+@@ -50,6 +50,10 @@
+     return inputAudioFormat
+   }
+ 
++  override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
++    VinylSpectrum.reset()
++  }
++
+   override fun queueInput(inputBuffer: ByteBuffer) {
+     val pos = inputBuffer.position()
+     val limit = inputBuffer.limit()
+@@ -73,6 +77,7 @@
+     }
+ 
+     output.flip()
++    VinylSpectrum.offer(output, inputAudioFormat.sampleRate, inputAudioFormat.channelCount, inputAudioFormat.encoding)
+     inputBuffer.position(limit)
+   }
+   //#endregion

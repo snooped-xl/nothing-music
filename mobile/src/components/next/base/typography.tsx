@@ -1,0 +1,115 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import type { VariantProps } from "cva";
+import type { ParseKeys } from "i18next";
+import { useTranslation } from "react-i18next";
+import type { TextProps as RNTextProps } from "react-native";
+import { Text as RNText } from "react-native";
+
+import { usePreferenceStore } from "~/stores/Preference/store";
+
+import { cva } from "~/lib/style";
+import { getFont } from "~/modules/customization/font/utils";
+import type { IntentVariant } from "./styles";
+
+const textStyle = cva({
+  base: "text-left text-base text-onSurface",
+  variants: {
+    intent: {
+      unset: null,
+      em: "text-sm",
+      //! Using `intent = "muted"` will do nothing and not enable the `muted` variant.
+      muted: null,
+      primary: "text-onPrimary",
+      secondary: "text-onSecondary",
+      error: "text-onError",
+      inverse: "text-inverseOnSurface",
+    } satisfies IntentVariant,
+    accent: { true: "text-4xl/none" },
+    muted: { true: "text-xs text-onSurfaceVariant" },
+    center: { true: "text-center" },
+    uppercase: { true: "tracking-wider uppercase" },
+    size: {
+      unset: null,
+      xxs: "text-xxs",
+      xs: "text-xs",
+      sm: "text-sm",
+      base: "text-base",
+      lg: "text-lg",
+      xl: "text-xl",
+      "2xl": "text-2xl",
+      "3xl": "text-3xl",
+      "4xl": "text-4xl",
+    },
+  },
+  compoundVariants: [
+    { intent: "primary", muted: true, className: "text-onPrimaryVariant" },
+    { intent: "secondary", muted: true, className: "text-onSecondaryVariant" },
+    { intent: "error", muted: true, className: "text-onErrorVariant" },
+    { intent: "inverse", muted: true, className: "text-outlineVariant" },
+  ],
+  defaultVariants: {
+    intent: "unset",
+    accent: false,
+    muted: false,
+    center: false,
+    uppercase: false,
+    size: "unset",
+  },
+});
+
+export interface TextProps extends RNTextProps, VariantProps<typeof textStyle> {
+  bold?: boolean;
+}
+
+export function Text({
+  intent,
+  accent,
+  muted,
+  center,
+  uppercase,
+  bold: _bold,
+  size,
+  className,
+  style,
+  ...props
+}: TextProps) {
+  const bold = _bold ?? intent === "em";
+
+  const fontFamily = usePreferenceStore(
+    (s) => s[`${accent ? "accent" : "primary"}Font`],
+  );
+
+  return (
+    <RNText
+      {...props}
+      className={textStyle({
+        intent,
+        accent,
+        muted,
+        center,
+        uppercase,
+        size,
+        className,
+      })}
+      style={[
+        {
+          fontFamily: getFont(fontFamily, { headline: accent, bold }),
+          //? Setting a `fontWeight` on a custom font uses the bolded variant
+          //? of the system font.
+          fontWeight: bold && fontFamily === "System" ? "bold" : undefined,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
+export function TText({
+  textKey,
+  ...props
+}: TextProps & { textKey: ParseKeys }) {
+  const { t } = useTranslation();
+  return <Text {...props}>{t(textKey)}</Text>;
+}

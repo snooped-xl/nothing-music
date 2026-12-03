@@ -1,0 +1,35 @@
+{
+  "name": "nothing-music",
+  "productName": "Nothing Music",
+  "version": "1.1.11",
+  "description": "An offline music player with paired Android library sync",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "test": "rm -f dist/*.test.cjs && esbuild test/*.test.ts --bundle --platform=node --packages=external --outdir=dist --out-extension:.js=.cjs && node --test dist/*.test.cjs",
+    "package": "npm run build && electron-packager . --out=release --overwrite --ignore='^/(src|test|build.mjs|release)(/|$)'",
+    "flatpak": "bash flatpak/bundle.sh",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@soundtouchjs/audio-worklet": "2.1.1",
+    "music-metadata": "11.13.0",
+    "qrcode": "1.5.4",
+    "selfsigned": "5.5.0",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@electron/packager": "19.0.5",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.3.4",
+    "esbuild": "0.28.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3"
+  }
+}

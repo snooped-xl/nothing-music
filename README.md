@@ -1,5 +1,14 @@
 # Nothing Music
 
-[Download Nothing Music for Android or Linux](https://snooped-xl.github.io/nothing-music/).
+A local music player for Android and Linux, based on MissingCore Music. The two apps can sync their music libraries over the local network.
 
-The Android package is an ARM64 APK. The Linux desktop package is an x86_64 Flatpak. Each build is available with its SHA-256 checksum on the [releases page](https://github.com/snooped-xl/nothing-music/releases).
+| Platform | Version | Source |
+| --- | --- | --- |
+| Android ARM64 | 3.9.0-nothing.11 | [mobile](mobile/) |
+| Linux x86_64 | 1.1.11 | [desktop](desktop/) |
+
+[Download the APK and Flatpak from the Build 11 release](https://github.com/snooped-xl/nothing-music/releases/tag/build-11).
+
+See the [Nothing Music build and setup guide](docs/nothing-music.md) for installation, development, and library sync. Android builds that use the debug signing configuration expect a local debug keystore at `mobile/android/app/debug.keystore`.
+
+[Upstream README](UPSTREAM.md) · [License](LICENSE) · [Third-party notices](THIRD_PARTY.md)

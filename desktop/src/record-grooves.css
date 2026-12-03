@@ -1,0 +1,27 @@
+.disc .label > .fading-artwork { position: absolute; inset: 0; }
+.record-touch { position: relative; }
+.record-grooves, .record-groove {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.record-grooves {
+  opacity: 0;
+  transition: opacity var(--playback-duration, 640ms) cubic-bezier(.32, 0, .2, 1);
+}
+.record-groove {
+  transform-origin: center;
+  animation: groove-turn linear infinite paused;
+}
+html[data-playback="playing"] .record-grooves { opacity: .8; }
+html[data-playback="playing"] .record-groove { animation-play-state: running; }
+@keyframes groove-turn {
+  from { transform: rotate(var(--phase)); }
+  to { transform: rotate(calc(var(--phase) + 1turn)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record-grooves { transition: none; }
+  .record-groove { animation: none; transform: rotate(var(--phase)); }
+}

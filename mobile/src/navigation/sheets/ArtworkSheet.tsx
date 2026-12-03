@@ -1,0 +1,171 @@
+// Copyright (C) 2024 - present, MissingCore
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { View, useWindowDimensions } from "react-native";
+
+import { queries as q } from "~/data/keyStore";
+import { updateAlbum } from "~/data/album/api";
+import { useAlbum } from "~/data/album/queries";
+import { updateArtist } from "~/data/artist/api";
+import { useArtistDetails } from "~/data/artist/queries";
+import { updateGenre } from "~/data/genre/api";
+import { useGenreDetails } from "~/data/genre/queries";
+import { updatePlaylist } from "~/data/playlist/api";
+import { usePlaylist } from "~/data/playlist/queries";
+import { updateTrack } from "~/data/track/api";
+import { useTrack } from "~/data/track/queries";
+import { Resynchronize } from "~/stores/Playback/actions";
+
+import { pickImage } from "~/lib/file-system";
+import { clearAllQueries } from "~/lib/react-query";
+import { wait } from "~/utils/promise";
+import { isRecord } from "~/utils/validation";
+import type { SheetRef } from "~/components/next/base/sheet";
+import { ScrollableSheet } from "~/components/next/base/sheet";
+import { ActionButton } from "~/components/next/blocks/button-action";
+import type { MediaImageSrc } from "~/components/next/blocks/media-image";
+import { MediaImage } from "~/components/next/blocks/media-image";
+
+type ArtworkSheetProps = { id: string; ref: SheetRef };
+
+/** Sheet allowing us to change the artwork of an album. */
+export function AlbumArtworkSheet({ id, ref }: ArtworkSheetProps) {
+  const { data } = useAlbum(id);
+  return (
+    <BaseArtworkSheet
+      ref={ref}
+      imageSource={data?.artwork ?? null}
+      onUpdateArtwork={(altArtwork) => updateAlbum(id, { altArtwork })}
+      onSuccess={async () => {
+        clearAllQueries();
+        await Resynchronize.onActiveTrack({ type: "album", id });
+      }}
+      disabled={data?.altArtwork === null}
+    />
+  );
+}
+
+/** Sheet allowing us to change the artwork of an artist. */
+export function ArtistArtworkSheet({ id, ref }: ArtworkSheetProps) {
+  const qc = useQueryClient();
+  const { data } = useArtistDetails(id);
+  return (
+    <BaseArtworkSheet
+      ref={ref}
+      imageSource={data?.imageSource ?? null}
+      onUpdateArtwork={(artwork) => updateArtist(id, { artwork })}
+      onSuccess={() => qc.invalidateQueries({ queryKey: q.artists._def })}
+    />
+  );
+}
+
+/** Sheet allowing us to change the artwork of an genre. */
+export function GenreArtworkSheet({ id, ref }: ArtworkSheetProps) {
+  const qc = useQueryClient();
+  const { data } = useGenreDetails(id);
+  return (
+    <BaseArtworkSheet
+      ref={ref}
+      imageSource={data?.imageSource ?? null}
+      onUpdateArtwork={(artwork) => updateGenre(id, { artwork })}
+      onSuccess={() => qc.invalidateQueries({ queryKey: q.genres._def })}
+    />
+  );
+}
+
+/** Sheet allowing us to change the artwork of a playlist. */
+export function PlaylistArtworkSheet({ id, ref }: ArtworkSheetProps) {
+  const qc = useQueryClient();
+  const { data } = usePlaylist(id);
+  return (
+    <BaseArtworkSheet
+      ref={ref}
+      imageSource={data?.artwork ?? null}
+      onUpdateArtwork={(artwork) => updatePlaylist(id, { artwork })}
+      onSuccess={() => {
+        qc.resetQueries({ queryKey: q.playlists._def });
+        qc.invalidateQueries({ queryKey: q.tracks._def });
+        qc.invalidateQueries({ queryKey: ["search"] });
+      }}
+    />
+  );
+}
+
+/** Sheet allowing us to change the artwork of a track. */
+export function TrackArtworkSheet({ id, ref }: ArtworkSheetProps) {
+  const { data } = useTrack(id);
+  return (
+    <BaseArtworkSheet
+      ref={ref}
+      imageSource={data?.artwork ?? null}
+      onUpdateArtwork={(altArtwork) => updateTrack(id, { altArtwork })}
+      onSuccess={async () => {
+        clearAllQueries();
+        await Resynchronize.onActiveTrack({ type: "track", id });
+      }}
+      disabled={data?.altArtwork === null}
+    />
+  );
+}
+
+/** Reusable sheet for changing the artwork of some media. */
+function BaseArtworkSheet(props: {
+  ref: SheetRef;
+  imageSource: MediaImageSrc;
+  onUpdateArtwork: (artwork: string | null) => Promise<unknown>;
+  onSuccess: () => Promise<void> | void;
+  disabled?: boolean;
+}) {
+  const { t } = useTranslation();
+  const { height, width } = useWindowDimensions();
+  const [disabled, setDisabled] = useState(false);
+
+  const imageSize = Math.min(
+    384,
+    width - 96 > height - 256 ? height - 256 : width - 96,
+  );
+
+  const onSubmit = async (artwork: Promise<string | undefined> | null) => {
+    setDisabled(true);
+    try {
+      await wait(1);
+      const res = await artwork;
+      if (res !== undefined) {
+        await props.onUpdateArtwork(res);
+        await props.onSuccess();
+      }
+    } catch {}
+    setDisabled(false);
+  };
+
+  return (
+    <ScrollableSheet ref={props.ref}>
+      <View className="mx-auto px-4">
+        <MediaImage src={props.imageSource} size={imageSize} />
+      </View>
+      <View className="flex-row items-center gap-0.75">
+        <ActionButton
+          label={t("feat.artwork.extra.remove")}
+          onPress={() => onSubmit(null)}
+          disabled={
+            props.disabled ||
+            disabled ||
+            !props.imageSource ||
+            Array.isArray(props.imageSource) ||
+            isRecord(props.imageSource)
+          }
+          className="flex-1 rounded-lg rounded-r-xs"
+        />
+        <ActionButton
+          label={t("feat.artwork.extra.change")}
+          onPress={() => onSubmit(pickImage())}
+          disabled={disabled}
+          className="flex-1 rounded-lg rounded-l-xs"
+        />
+      </View>
+    </ScrollableSheet>
+  );
+}

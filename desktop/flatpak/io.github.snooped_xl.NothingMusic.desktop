@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Nothing Music
+Comment=Play your local music and sync it with your Android library
+Exec=nothing-music
+Icon=io.github.snooped_xl.NothingMusic
+Terminal=false
+Categories=Audio;Music;Player;
